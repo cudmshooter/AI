@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aether AI</title>
+<style>
+:root{--accent:#8fa8ff;--bg:#0f1219;--panel:#151a24;--text:#e7eaf2;--muted:#8a93a6;--line:#252c3a;--on:#0b0f18}
+[data-theme=light]{--bg:#f2f4f8;--panel:#fff;--text:#161a23;--muted:#667085;--line:#dde1ea;--on:#fff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+button.danger{color:#ef6b6b;border-color:#ef6b6b;margin-top:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#side{width:280px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:8px;padding:14px;transition:transform .25s}
+.brand{font:600 26px Georgia,serif;letter-spacing:.02em;padding:2px 2px 6px}
+#list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.item{display:flex;align-items:center;gap:4px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item:hover,.item.active{background:var(--bg)}
+.item button{border:0;padding:2px 6px;color:var(--muted)}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#menu{display:none}
+#msgs{flex:1;overflow:auto;padding:20px 16px;display:flex;flex-direction:column;gap:16px}
+.msg{max-width:760px;width:100%;margin:0 auto}
+.msg .b{padding:10px 14px;border-radius:14px;overflow-wrap:anywhere}
+.msg.user .b{background:var(--accent);color:var(--on);margin-left:15%;border-bottom-right-radius:4px}
+.msg.assistant .b{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bar{display:flex;gap:6px;margin-top:4px}
+.bar button{border:0;padding:2px 6px;font-size:13px;color:var(--muted)}
+.b pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;font-size:14px}
+.b code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.b :not(pre)>code{background:var(--bg);padding:1px 5px;border-radius:4px}
+.b a{color:var(--accent)}.b h2,.b h3,.b h4{margin:.6em 0 .2em}.b ul{margin:.4em 0;padding-left:1.3em}
+.empty{margin:auto;text-align:center}
+.empty h1{font:600 clamp(40px,9vw,72px)/1 Georgia,serif;margin:0 0 8px}
+.empty p{color:var(--muted);margin:0}
+.composer{display:flex;gap:8px;padding:10px 16px 14px;max-width:792px;width:100%;margin:0 auto}
+.composer textarea{resize:none;max-height:160px}
+.dots i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--muted);animation:d 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes d{50%{opacity:.2;transform:translateY(-3px)}}
+dialog{width:min(560px,94vw);max-height:90vh;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:16px}
+dialog::backdrop{background:#0008}
+.dhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-16px;background:var(--panel);padding:6px 0}
+dialog h3{margin:18px 0 4px;font:600 18px Georgia,serif}
+dialog label{display:block;font-size:14px;color:var(--muted);margin-top:8px}
+dialog label input,dialog label select,dialog label textarea{margin-top:3px;color:var(--text)}
+.chk{display:flex!important;gap:8px;align-items:center}.chk input{width:auto;margin:0}
+.note{font-size:13px;color:var(--muted);margin:0 0 6px}
+.row{display:flex;gap:6px;margin-top:6px}
+.li{display:flex;gap:6px;margin-top:6px;align-items:center}.li span{flex:1;overflow-wrap:anywhere;font-size:14px}
+@media(max-width:760px){
+ #side{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%);width:82%}
+ #side.open{transform:none}#menu{display:block}.msg.user .b{margin-left:8%}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</head><body>
+<aside id="side">
+  <div class="brand">Aether</div>
+  <button id="newChat" class="primary">New chat</button>
+  <input id="search" placeholder="Search chats">
+  <div id="list"></div>
+  <button id="openSettings">Settings</button>
+</aside>
+<main>
+  <header><button id="menu" aria-label="Menu">☰</button><span id="title">New chat</span><button id="export">Export</button></header>
+  <div id="msgs"></div>
+  <div class="composer"><textarea id="input" rows="1" placeholder="Message Aether…"></textarea><button id="send" class="primary">Send</button></div>
+</main>
+
+<dialog id="dlg">
+  <div class="dhead"><b>Settings</b><button id="closeSettings">Close</button></div>
+
+  <h3>Model</h3>
+  <label>API base URL<input id="baseUrl"></label>
+  <label>Model<input id="model"></label>
+  <label>API key (stored in this browser only)<input id="apiKey" type="password" autocomplete="off"></label>
+  <label>Proxy URL (secure mode: key stays on your server; use / if server.js serves this page)<input id="proxy" placeholder="empty = call provider directly"></label>
+  <label>Temperature <input id="temperature" type="number" min="0" max="2" step="0.1"></label>
+  <label>Max tokens <input id="maxTokens" type="number" min="64" max="8192" step="64"></label>
+
+  <h3>Identity</h3>
+  <label>Name<input id="name"></label>
+  <label>Personality<select id="persona"><option value="friendly">Friendly</option><option value="concise">Concise</option><option value="analytical">Analytical</option></select></label>
+  <label>Custom instructions<textarea id="instructions" rows="3" placeholder="e.g. Always answer in Spanish."></textarea></label>
+  <label>Theme<select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+  <label>Accent<input id="accent" type="color"></label>
+
+  <h3>Memory</h3>
+  <p class="note">Saved notes added to every prompt. This is retrieval, not model training.</p>
+  <div id="memList"></div>
+  <div class="row"><input id="memInput" placeholder="Add a memory"><button id="memAdd">Add</button></div>
+
+  <h3>Knowledge files</h3>
+  <p class="note">TXT, MD, CSV, JSON, PDF. Relevant excerpts are found by keyword match and sent with your question.</p>
+  <div id="docList"></div>
+  <input id="files" type="file" multiple accept=".txt,.md,.csv,.json,.pdf">
+
+  <h3>Privacy</h3>
+  <label class="chk"><input id="useMemory" type="checkbox"> Use memory in answers</label>
+  <label class="chk"><input id="useKnowledge" type="checkbox"> Use knowledge files in answers</label>
+  <button id="wipe" class="danger">Delete all local data</button>
+</dialog>
+<script>
+'use strict';
+/* ===== Storage: tiny IndexedDB key-value store ===== */
+const dbp = new Promise((ok, no) => { const r = indexedDB.open('aether', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const kv = async (mode, fn) => { const d = await dbp; return new Promise((ok, no) => { const q = fn(d.transaction('kv', mode).objectStore('kv')); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); };
+const load = async (k, def) => (await kv('readonly', s => s.get(k))) ?? def;
+const save = (k, v) => kv('readwrite', s => s.put(v, k));
+
+/* ===== State ===== */
+const $ = id => document.getElementById(id);
+const DEF = { name: 'Aether', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', apiKey: '', proxy: '', temperature: 0.7, maxTokens: 1024, persona: 'friendly', instructions: '', accent: '#8fa8ff', theme: 'dark', useMemory: true, useKnowledge: true };
+const PERSONAS = { friendly: 'You are warm, friendly and encouraging.', concise: 'You are direct and concise.', analytical: 'You are precise and analytical, and you explain your reasoning.' };
+let S, chats, memory, docs, cur = null, busy = false, ctrl;
+const chat = () => chats.find(c => c.id === cur);
+
+/* ===== Helpers ===== */
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Minimal safe Markdown: HTML is escaped first, then code, headings, lists, bold/italic, links.
+function md(src) {
+  const code = [];
+  let t = esc(src).replace(/```(\w*)\n([\s\S]*?)```/g, (_, l, c) => { code.push(`<pre><code>${c}</code></pre>`); return `\u0000${code.length - 1}\u0000`; });
+  t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/^### (.*)$/gm, '<h4>$1</h4>').replace(/^## (.*)$/gm, '<h3>$1</h3>').replace(/^# (.*)$/gm, '<h2>$1</h2>')
+    .replace(/^(?:[-*] .*(?:\n|$))+/gm, m => '<ul>' + m.trim().split('\n').map(l => '<li>' + l.slice(2) + '</li>').join('') + '</ul>')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\n/g, '<br>');
+  return t.replace(/\u0000(\d+)\u0000/g, (_, i) => code[i]);
+}
+
+/* ===== Knowledge retrieval (keyword scoring over text chunks; no embeddings) ===== */
+const words = t => t.toLowerCase().match(/[a-z0-9\u00c0-\uffff]{3,}/g) || [];
+const chunk = t => { const o = []; for (let i = 0; i < t.length; i += 700) o.push(t.slice(i, i + 800)); return o; };
+function retrieve(q) {
+  const qw = new Set(words(q)); if (!qw.size) return [];
+  return docs.flatMap(d => d.chunks.map(text => ({ name: d.name, text })))
+    .map(c => { const w = words(c.text); let n = 0; w.forEach(x => qw.has(x) && n++); return { ...c, s: n / Math.sqrt(w.length + 1) }; })
+    .filter(c => c.s > 0).sort((a, b) => b.s - a.s).slice(0, 4);
+}
+async function readFile(f) {
+  if (!/\.(txt|md|csv|json|pdf)$/i.test(f.name)) throw new Error('unsupported file type');
+  if (!/\.pdf$/i.test(f.name)) return f.text();
+  const v = '4.4.168', base = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${v}/`;
+  const pdfjs = await import(base + 'pdf.min.mjs'); // needs internet; loaded only when a PDF is added
+  pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+  const pdf = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise; let t = '';
+  for (let i = 1; i <= pdf.numPages; i++) t += (await (await pdf.getPage(i)).getTextContent()).items.map(x => x.str).join(' ') + '\n';
+  return t;
+}
+
+/* ===== Prompt building ===== */
+function systemPrompt(q) {
+  let p = `You are ${S.name}, a personal AI assistant. ${PERSONAS[S.persona]} ${S.instructions}`;
+  if (S.useMemory && memory.length) p += '\n\nSaved memories about the user:\n' + memory.map(m => '- ' + m.text).join('\n');
+  if (S.useKnowledge) { const h = retrieve(q); if (h.length) p += '\n\nExcerpts from the user\'s uploaded files (mention the file name when you use them):\n' + h.map(x => `[${x.name}] ${x.text}`).join('\n---\n'); }
+  return p;
+}
+
+/* ===== Chat flow ===== */
+async function send(text) {
+  text = text.trim(); if (busy || !text) return;
+  let c = chat();
+  if (!c) { c = { id: crypto.randomUUID(), title: 'New chat', msgs: [] }; chats.unshift(c); cur = c.id; }
+  if (!c.msgs.length) c.title = text.slice(0, 40);
+  c.msgs.push({ role: 'user', content: text });
+  $('input').value = ''; resize();
+  await generate(c);
+}
+async function generate(c) {
+  busy = true; $('send').textContent = 'Stop';
+  ctrl = new AbortController();
+  const reply = { role: 'assistant', content: '' }; c.msgs.push(reply); render();
+  const el = $('msgs').lastElementChild.querySelector('.b');
+  el.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+  const q = [...c.msgs].reverse().find(m => m.role === 'user').content;
+  const msgs = [{ role: 'system', content: systemPrompt(q) }, ...c.msgs.slice(0, -1).slice(-20)]; // last 20 turns of context
+  try {
+    const direct = !S.proxy;
+    if (direct && !S.apiKey && !/localhost|127\.0\.0\.1/.test(S.baseUrl)) throw new Error('No API key yet. Open Settings → Model and add one.');
+    const url = direct ? S.baseUrl.replace(/\/$/, '') + '/chat/completions' : (S.proxy === '/' ? '' : S.proxy.replace(/\/$/, '')) + '/api/chat';
+    const headers = { 'Content-Type': 'application/json' }; if (direct && S.apiKey) headers.Authorization = 'Bearer ' + S.apiKey;
+    const r = await fetch(url, { method: 'POST', headers, signal: ctrl.signal, body: JSON.stringify({ model: S.model, messages: msgs, stream: true, temperature: +S.temperature, max_tokens: +S.maxTokens }) });
+    if (!r.ok) { const t = await r.text(); throw new Error(r.status === 401 ? 'The API key was rejected (401). Check it in Settings.' : `Provider error ${r.status}: ${t.slice(0, 200)}`); }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) { // parse server-sent events
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop();
+      for (const l of lines) { if (!l.startsWith('data: ') || l.includes('[DONE]')) continue; try { reply.content += JSON.parse(l.slice(6)).choices?.[0]?.delta?.content || ''; } catch {} }
+      el.innerHTML = md(reply.content); $('msgs').scrollTop = $('msgs').scrollHeight;
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') reply.content += (reply.content ? '\n\n' : '') + '⚠️ ' + (e instanceof TypeError ? 'Network error. Check your connection, the base URL, or CORS (use the proxy).' : e.message);
+  }
+  if (!reply.content) c.msgs.pop();
+  busy = false; $('send').textContent = 'Send';
+  await save('chats', chats); render(); renderList();
+}
+function editMsg(i) { const c = chat(), t = prompt('Edit message', c.msgs[i].content); if (t && t.trim()) { c.msgs.splice(i); send(t); } }
+function regen() { const c = chat(); c.msgs.pop(); generate(c); }
+
+/* ===== Rendering ===== */
+function render() {
+  const c = chat(), box = $('msgs'); $('title').textContent = c ? c.title : 'New chat'; box.innerHTML = '';
+  if (!c || !c.msgs.length) box.innerHTML = `<div class="empty"><h1>${esc(S.name)}</h1><p>Ask anything, or add files and memories in Settings.</p></div>`;
+  else c.msgs.forEach((m, i) => box.append(bubble(m, i, c)));
+  box.scrollTop = box.scrollHeight;
+}
+function bubble(m, i, c) {
+  const d = document.createElement('div'); d.className = 'msg ' + m.role;
+  d.innerHTML = `<div class="b">${m.role === 'user' ? esc(m.content).replace(/\n/g, '<br>') : md(m.content)}</div>`;
+  const bar = document.createElement('div'); bar.className = 'bar';
+  const add = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => f(b); bar.append(b); };
+  add('Copy', b => navigator.clipboard.writeText(m.content).then(() => b.textContent = 'Copied'));
+  if (m.role === 'user') { add('Edit', () => editMsg(i)); add('Remember', async b => { memory.push({ id: crypto.randomUUID(), text: m.content }); await save('memory', memory); renderMem(); b.textContent = 'Saved'; }); }
+  else if (i === c.msgs.length - 1 && !busy) add('Regenerate', regen);
+  d.append(bar); return d;
+}
+function renderList() {
+  const q = $('search').value.toLowerCase(), l = $('list'); l.innerHTML = '';
+  chats.filter(c => !q || c.title.toLowerCase().includes(q) || c.msgs.some(m => m.content.toLowerCase().includes(q))).forEach(c => {
+    const d = document.createElement('div'); d.className = 'item' + (c.id === cur ? ' active' : '');
+    d.innerHTML = `<span>${esc(c.title)}</span><button title="Rename">✎</button><button title="Delete">✕</button>`;
+    d.onclick = () => { if (busy) return; cur = c.id; render(); renderList(); $('side').classList.remove('open'); };
+    const [rn, del] = d.querySelectorAll('button');
+    rn.onclick = async e => { e.stopPropagation(); const t = prompt('Rename chat', c.title); if (t && t.trim()) { c.title = t.trim(); await save('chats', chats); render(); renderList(); } };
+    del.onclick = async e => { e.stopPropagation(); if (!confirm('Delete this chat?')) return; chats = chats.filter(x => x !== c); if (cur === c.id) cur = null; await save('chats', chats); render(); renderList(); };
+    l.append(d);
+  });
+}
+function listRow(parent, text, onEdit, onDel) {
+  const d = document.createElement('div'); d.className = 'li';
+  const s = onEdit ? Object.assign(document.createElement('input'), { value: text, onchange: e => onEdit(e.target.value) }) : Object.assign(document.createElement('span'), { textContent: text });
+  const b = Object.assign(document.createElement('button'), { textContent: 'Delete', onclick: onDel }); d.append(s, b); parent.append(d);
+}
+function renderMem() {
+  $('memList').innerHTML = '';
+  memory.forEach(m => listRow($('memList'), m.text, async v => { m.text = v; await save('memory', memory); }, async () => { memory = memory.filter(x => x !== m); await save('memory', memory); renderMem(); }));
+}
+function renderDocs() {
+  $('docList').innerHTML = '';
+  docs.forEach(d => listRow($('docList'), `${d.name} (${d.chunks.length} chunks)`, null, async () => { docs = docs.filter(x => x !== d); await save('docs', docs); renderDocs(); }));
+}
+
+/* ===== Settings ===== */
+const FIELDS = ['name', 'baseUrl', 'model', 'apiKey', 'proxy', 'temperature', 'maxTokens', 'persona', 'instructions', 'accent', 'theme'];
+function applyTheme() { document.documentElement.dataset.theme = S.theme; document.documentElement.style.setProperty('--accent', S.accent); }
+function bindSettings() {
+  FIELDS.forEach(k => { const e = $(k); e.value = S[k]; e.onchange = () => { S[k] = e.value.trim ? e.value.trim() : e.value; save('S', S); applyTheme(); if (k === 'name') render(); }; });
+  ['useMemory', 'useKnowledge'].forEach(k => { $(k).checked = S[k]; $(k).onchange = e => { S[k] = e.target.checked; save('S', S); }; });
+}
+
+/* ===== Wiring ===== */
+const resize = () => { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; };
+$('send').onclick = () => busy ? ctrl.abort() : send($('input').value);
+$('input').oninput = resize;
+$('input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) send($('input').value); } };
+$('newChat').onclick = () => { if (busy) return; cur = null; render(); renderList(); $('side').classList.remove('open'); };
+$('menu').onclick = () => $('side').classList.toggle('open');
+$('search').oninput = renderList;
+$('openSettings').onclick = () => $('dlg').showModal();
+$('closeSettings').onclick = () => $('dlg').close();
+$('memAdd').onclick = async () => { const t = $('memInput').value.trim(); if (!t) return; memory.push({ id: crypto.randomUUID(), text: t }); $('memInput').value = ''; await save('memory', memory); renderMem(); };
+$('files').onchange = async e => {
+  for (const f of e.target.files) {
+    try { const t = await readFile(f); if (!t.trim()) throw new Error('no readable text found'); docs.push({ id: crypto.randomUUID(), name: f.name, chunks: chunk(t) }); }
+    catch (err) { alert(`${f.name}: ${err.message}`); }
+  }
+  e.target.value = ''; await save('docs', docs); renderDocs();
+};
+$('export').onclick = () => {
+  const c = chat(); if (!c) return;
+  const text = `# ${c.title}\n\n` + c.msgs.map(m => `**${m.role === 'user' ? 'You' : S.name}:**\n\n${m.content}`).join('\n\n---\n\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/markdown' })), download: c.title.replace(/[^\w-]+/g, '_') + '.md' }); a.click();
+};
+$('wipe').onclick = async () => { if (!confirm('Delete all chats, memories, files and settings from this browser?')) return; await Promise.all(['S', 'chats', 'memory', 'docs'].map(k => kv('readwrite', s => s.delete(k)))); location.reload(); };
+
+(async () => {
+  S = { ...DEF, ...await load('S', {}) }; chats = await load('chats', []); memory = await load('memory', []); docs = await load('docs', []);
+  applyTheme(); bindSettings(); renderMem(); renderDocs(); render(); renderList();
+})();
+
+</script>
+</body></html>
