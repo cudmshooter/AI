@@ -293,17 +293,18 @@ img.orb{display:block;width:clamp(120px,34vw,170px);height:clamp(120px,34vw,170p
 [data-theme=light] img.mark,[data-theme=light] img.av,[data-theme=light] img.orb{filter:brightness(.55) contrast(1.25)}
 
 /* ===== v7: welcome celebration ===== */
-#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
-#welcome{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,6,5,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .45s}
+#confetti{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#welcome{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,6,5,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transition:opacity .45s}
 #welcome.open{opacity:1}
-.wcard{width:min(380px,100%);text-align:center;padding:28px 24px 24px;border-radius:28px;background:linear-gradient(160deg,rgba(24,36,31,.95),rgba(9,15,12,.97));border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi),0 30px 80px rgba(0,0,0,.6);transform:translateY(24px) scale(.94);transition:transform .6s cubic-bezier(.2,.9,.3,1.2)}
+.wcard{position:relative;z-index:2;width:min(380px,100%);text-align:center;padding:28px 24px 24px;border-radius:28px;background:linear-gradient(160deg,rgba(24,36,31,.95),rgba(9,15,12,.97));border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi),0 30px 80px rgba(0,0,0,.6);transform:translateY(24px) scale(.94);transition:transform .6s cubic-bezier(.2,.9,.3,1.2)}
 #welcome.open .wcard{transform:none}
 .wlogo{display:block;width:104px;height:104px;margin:0 auto 6px;filter:drop-shadow(0 0 26px rgba(52,195,143,.45));animation:float 6s ease-in-out infinite}
 .wcard h2{margin:0;font:700 38px/1.1 'Cormorant Garamond',Georgia,serif;background:linear-gradient(90deg,#f4faf7,#9fe3c8,#f4faf7);-webkit-background-clip:text;background-clip:text;color:transparent}
-.wcard .big{margin:12px 0 4px;font-size:20px;font-weight:600;color:#f4faf7}
+.wcard .wline{margin:12px 0 4px;font-size:20px;font-weight:600;color:#f4faf7}
 .wcard .small{margin:0 0 20px;font-size:13px;line-height:1.5;color:#b6c6bf}
 .wcard button{padding:12px 30px;border-radius:999px;font-size:16px}
 [data-theme=light] .wlogo{filter:brightness(.55) contrast(1.25)}
+.wcard h2{background:none;-webkit-text-fill-color:currentColor;color:#ecfaf3;text-shadow:0 2px 18px rgba(52,195,143,.35)}
 
 </style>
 </head><body>
@@ -796,11 +797,11 @@ function bindSettings() {
 }
 
 /* ===== Welcome celebration (confetti + message), once per visit ===== */
-function confetti() {
+function confetti(host) { // drawn BEHIND the welcome card so it never covers the text
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cv = document.createElement('canvas'); cv.id = 'confetti'; document.body.append(cv);
+  const cv = document.createElement('canvas'); cv.id = 'confetti'; (host || document.body).prepend(cv);
   const dpr = Math.min(devicePixelRatio || 1, 2), x = cv.getContext('2d'); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; x.scale(dpr, dpr);
-  const cols = ['#34c38f', '#a8e6cf', '#f4faf7', '#e6c97a', '#1f9a72', '#7fe0b8']; let P = [];
+  const cols = ['#34c38f', '#a8e6cf', '#e6c97a', '#1f9a72', '#7fe0b8', '#4ed6a4']; let P = [];
   const burst = n => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = 5 + Math.random() * 9; P.push({ x: innerWidth / 2, y: innerHeight * .4, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 5, r: Math.random() * 6, vr: (Math.random() - .5) * .4, w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, c: cols[i % cols.length], life: 1, round: Math.random() < .3 }); } };
   burst(90); setTimeout(() => burst(70), 450); const t0 = performance.now();
   (function tick(now) {
@@ -813,8 +814,8 @@ function confetti() {
 function showWelcome() {
   try { if (S.welcome === false || sessionStorage.getItem('crepus-welcome')) return; sessionStorage.setItem('crepus-welcome', '1'); } catch {}
   const w = document.createElement('div'); w.id = 'welcome';
-  w.innerHTML = `<div class="wcard"><img class="wlogo" src="${LOGO}" alt="Crepus logo"><h2>Welcome to Crepus</h2><p class="big">🎉 Unlimited chats. Free to use.</p><p class="small">The app puts no limit on your chats. Your AI provider's own usage limits may still apply.</p><button class="primary" id="wgo">Start chatting</button></div>`;
-  document.body.append(w); requestAnimationFrame(() => w.classList.add('open')); confetti();
+  w.innerHTML = `<div class="wcard"><img class="wlogo" src="${LOGO}" alt="Crepus logo"><h2>Welcome to Crepus</h2><p class="wline">🎉 Unlimited chats. Free to use.</p><p class="small">The app puts no limit on your chats. Your AI provider's own usage limits may still apply.</p><button class="primary" id="wgo">Start chatting</button></div>`;
+  document.body.append(w); requestAnimationFrame(() => w.classList.add('open')); confetti(w);
   const close = () => { w.classList.remove('open'); setTimeout(() => w.remove(), 450); document.removeEventListener('keydown', esc2); };
   const esc2 = e => e.key === 'Escape' && close();
   w.onclick = e => { if (e.target === w || e.target.id === 'wgo') close(); }; document.addEventListener('keydown', esc2);
